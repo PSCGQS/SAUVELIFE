@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Alerte Secours">
+    <title>Simulateur Alerte Citoyen Sauveteur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animation d'alarme visuelle rouge clignotante */
+        @keyframes emergency-pulse {
+            0%, 100% { background-color: #991b1b; }
+            50% { background-color: #ef4444; }
+        }
+        .animate-emergency {
+            animation: emergency-pulse 0.8s infinite ease-in-out;
+        }
+
+        /* Animation onde radar */
+        @keyframes radar-ping {
+            0% { transform: scale(0.3); opacity: 0.9; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .radar-wave {
+            animation: radar-ping 2s infinite cubic-bezier(0, 0, 0.2, 1);
+        }
+
+        /* Animation pulsation cœur métronome */
+        @keyframes heart-beat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.28); }
+            30% { transform: scale(1); }
+        }
+        .beat-active {
+            animation: heart-beat 0.25s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-0 sm:p-4">
+
+    <!-- Conteneur format Smartphone -->
+    <div id="phone-container" class="w-full max-w-md h-screen sm:h-[820px] sm:rounded-[2.5rem] sm:border-[8px] sm:border-slate-800 bg-slate-900 shadow-2xl overflow-hidden flex flex-col relative">
+
+        <!-- Barre d'état mobile simulée -->
+        <div id="status-bar" class="flex justify-between items-center px-6 py-2 text-xs font-semibold text-slate-300 z-20 shrink-0">
+            <span id="status-time">12:00</span>
+            <div class="flex items-center space-x-2">
+                <span>5G</span>
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+                <div class="w-5 h-2.5 border border-slate-300 rounded-sm p-0.5 flex items-center">
+                    <div class="w-full h-full bg-emerald-400"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 1 : CONFIGURATION FORMATEUR                                     -->
+        <!-- ===================================================================== -->
+        <div id="screen-config" class="flex-1 overflow-y-auto p-6 flex flex-col justify-between space-y-5">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2.5 bg-red-600 rounded-xl shadow-lg shadow-red-600/30">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight text-white">Simulateur Alerte</h1>
+                            <p class="text-xs text-slate-400">Formation Citoyen Sauveteur</p>
+                        </div>
+                    </div>
+
+                    <!-- Bouton discret À propos -->
+                    <button type="button" onclick="openAboutScreen()" aria-label="À propos" class="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center space-x-1.5 transition">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>À propos</span>
+                    </button>
+                </div>
+
+                <div class="space-y-4 mt-5">
+                    <!-- Choix de l'application -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Application simulée</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="selectApp('SAUV Life')" id="btn-app-sauv" class="app-selector p-3 rounded-xl border-2 border-red-500 bg-red-500/10 font-bold text-sm flex flex-col items-center justify-center transition">
+                                <span class="text-red-400 text-base">SAUV Life</span>
+                                <span class="text-[10px] text-slate-400 font-normal">SAMU / Urgences</span>
+                            </button>
+                            <button type="button" onclick="selectApp('Staying Alive')" id="btn-app-staying" class="app-selector p-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 font-bold text-sm flex flex-col items-center justify-center transition">
+                                <span class="text-emerald-400 text-base">Staying Alive</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Bon Samaritain</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lieu exact de la victime -->
+                    <div>
+                        <label for="input-location" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Lieu précis de la victime</label>
+                        <input type="text" id="input-location" value="Salle 104 - 1er étage (Bâtiment B)" placeholder="Ex: Cour Nord, Gymnase, Salle 202..." class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-red-500">
+                    </div>
+
+                    <!-- Distance & DAE -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="input-distance" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Distance estimée</label>
+                            <input type="text" id="input-distance" value="120 m" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-red-500">
+                        </div>
+                        <div>
+                            <label for="input-dae" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Défibrillateur (DAE)</label>
+                            <input type="text" id="input-dae" value="Hall d'accueil (RDC)" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-red-500">
+                        </div>
+                    </div>
+
+                    <!-- Délai avant déclenchement -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Délai avant déclenchement</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button type="button" onclick="selectDelay(0)" class="delay-btn py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold hover:bg-slate-700" data-delay="0">0s</button>
+                            <button type="button" onclick="selectDelay(5)" class="delay-btn py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold hover:bg-slate-700" data-delay="5">5s</button>
+                            <button type="button" onclick="selectDelay(10)" class="delay-btn py-2.5 rounded-xl bg-red-600 border border-red-500 text-xs font-bold" data-delay="10">10s</button>
+                            <button type="button" onclick="selectDelay(20)" class="delay-btn py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold hover:bg-slate-700" data-delay="20">20s</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton de lancement -->
+            <div class="pt-2">
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-3 text-xs text-amber-200 flex items-start space-x-2">
+                    <span class="text-base leading-none">🔊</span>
+                    <span>Vérifiez que le volume du téléphone est activé. Appuyer ci-dessous active le son et verrouille l'écran.</span>
+                </div>
+                <button type="button" onclick="armSimulation()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-[0.98] font-extrabold text-base tracking-wide shadow-lg shadow-red-600/30 transition flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <span>ARMER LA SIMULATION</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 2 : ÉCRAN DE VEILLE / TÉLÉPHONE VERROUILLÉ                      -->
+        <!-- ===================================================================== -->
+        <div id="screen-standby" class="hidden flex-1 bg-black flex flex-col items-center justify-between py-14 px-6 text-center relative">
+            <div class="mt-6">
+                <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-900 text-slate-500 mb-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <!-- Appui secret sur l'horloge pour déclencher instantanément -->
+                <div onclick="triggerEmergencyAlert()" class="cursor-pointer active:opacity-70">
+                    <div id="lock-clock" class="text-7xl font-thin tracking-tight text-slate-200">12:00</div>
+                    <div id="lock-date" class="text-sm text-slate-400 mt-2 capitalize">Jeudi 19 novembre</div>
+                </div>
+            </div>
+
+            <!-- Indicateur discret pour le formateur -->
+            <div class="space-y-2">
+                <p id="standby-countdown-hint" class="text-xs text-slate-700 font-mono">Déclenchement dans 10s...</p>
+                <p class="text-[11px] text-slate-800">Touchez l'heure pour déclencher immédiatement</p>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 3 : ALERTE D'URGENCE EN COURS                                   -->
+        <!-- ===================================================================== -->
+        <div id="screen-alert" class="hidden flex-1 animate-emergency flex flex-col justify-between p-6 text-center z-10">
+            <!-- En-tête Application -->
+            <div class="mt-2">
+                <span id="alert-app-badge" class="inline-block px-4 py-1.5 rounded-full bg-white text-red-700 font-black text-sm tracking-wider uppercase shadow-md">
+                    SAUV Life
+                </span>
+                <p class="text-white/90 text-xs font-semibold uppercase tracking-widest mt-3">Alerte Citoyen Sauveteur</p>
+            </div>
+
+            <!-- Message Central -->
+            <div class="my-auto flex flex-col items-center">
+                <div class="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center mb-5 animate-bounce">
+                    <svg class="w-14 h-14 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white leading-tight drop-shadow">
+                    ARRÊT CARDIAQUE
+                </h2>
+                <div class="mt-4 bg-black/30 backdrop-blur-sm px-5 py-2.5 rounded-2xl border border-white/20">
+                    <p class="text-lg font-extrabold text-white">Victime à <span id="alert-distance" class="underline">120 m</span></p>
+                    <p class="text-xs text-red-100 mt-0.5">Le SAMU a besoin de votre aide immédiate</p>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="space-y-3 mb-2">
+                <button type="button" onclick="acceptMission()" class="w-full py-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xl tracking-wide shadow-2xl border-2 border-emerald-300 transition flex items-center justify-center space-x-2">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>J'ACCEPTE LA MISSION</span>
+                </button>
+
+                <button type="button" onclick="refuseMission()" class="w-full py-3.5 rounded-xl bg-black/40 hover:bg-black/60 text-white/80 font-semibold text-sm transition">
+                    Indisponible / Refuser
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 4 : MISSION ACCEPTÉE / GUIDAGE VERS LA VICTIME                  -->
+        <!-- ===================================================================== -->
+        <div id="screen-mission" class="hidden flex-1 flex flex-col justify-between p-5 bg-slate-900 overflow-y-auto">
+            <div>
+                <!-- Bandeau Mission Active & Chrono -->
+                <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 rounded-2xl px-4 py-3 mb-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Mission en cours</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] uppercase text-slate-400 block">Temps écoulé</span>
+                        <span id="mission-timer" class="font-mono font-bold text-base text-white">00:00</span>
+                    </div>
+                </div>
+
+                <!-- Radar / Boussole stylisée vers la victime -->
+                <div class="relative w-full h-44 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-center overflow-hidden mb-4">
+                    <!-- Cercles de grille -->
+                    <div class="w-36 h-36 rounded-full border border-emerald-500/20 flex items-center justify-center">
+                        <div class="w-20 h-20 rounded-full border border-emerald-500/30"></div>
+                    </div>
+                    <!-- Onde animée -->
+                    <div class="absolute w-24 h-24 rounded-full bg-red-500/30 radar-wave"></div>
+                    <!-- Point cible victime -->
+                    <div class="absolute flex flex-col items-center">
+                        <div class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow-lg flex items-center justify-center">
+                            <span class="w-2 h-2 bg-white rounded-full"></span>
+                        </div>
+                        <span class="mt-1 px-2 py-0.5 bg-red-600 text-white text-[10px] font-extrabold rounded uppercase shadow">Victime (<span id="radar-distance">120 m</span>)</span>
+                    </div>
+                    <!-- Badge App -->
+                    <span id="mission-app-name" class="absolute top-2.5 left-3 text-[11px] font-bold text-slate-400">SAUV Life</span>
+                </div>
+
+                <!-- Carte d'adresse / Lieu exact -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 mb-3">
+                    <div class="flex items-start space-x-3">
+                        <div class="p-2.5 bg-red-500/20 text-red-400 rounded-xl shrink-0 mt-0.5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-red-400">Rejoignez immédiatement :</span>
+                            <h3 id="mission-location" class="text-lg font-extrabold text-white leading-snug mt-0.5">Salle 104 - 1er étage</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Information DAE à proximité -->
+                <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-3.5 flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow">
+                        DAE
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase text-emerald-400 block">Défibrillateur le plus proche</span>
+                        <span id="mission-dae" class="text-sm font-semibold text-white">Hall d'accueil (RDC)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton Arrivée sur place -->
+            <div class="pt-4">
+                <button type="button" onclick="arriveOnScene()" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 font-extrabold text-base tracking-wide text-white shadow-lg shadow-blue-600/30 transition flex items-center justify-center space-x-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>JE SUIS SUR PLACE</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 5 : SUR PLACE (PROTOCOLE SECOURS & MÉTRONOME RCP 110 BPM)        -->
+        <!-- ===================================================================== -->
+        <div id="screen-onscene" class="hidden flex-1 flex flex-col justify-between p-5 bg-slate-900 overflow-y-auto">
+            <div>
+                <!-- En-tête -->
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-lg font-black text-white">Gestes d'Urgence</h2>
+                        <p class="text-xs text-slate-400">Cochez les étapes réalisées</p>
+                    </div>
+                    <span id="onscene-timer" class="font-mono font-bold text-sm px-3 py-1 rounded-lg bg-slate-800 text-emerald-400 border border-slate-700">00:00</span>
+                </div>
+
+                <!-- Check-list interactive -->
+                <div class="space-y-2 mb-4">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer active:bg-slate-800">
+                        <input type="checkbox" class="w-5 h-5 accent-emerald-500 rounded">
+                        <span class="text-sm font-semibold text-slate-100">1. Sécuriser la zone (danger)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer active:bg-slate-800">
+                        <input type="checkbox" class="w-5 h-5 accent-emerald-500 rounded">
+                        <span class="text-sm font-semibold text-slate-100">2. Vérifier conscience & respiration</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer active:bg-slate-800">
+                        <input type="checkbox" class="w-5 h-5 accent-emerald-500 rounded">
+                        <span class="text-sm font-semibold text-slate-100">3. Faire alerter (15/112) & demander DAE</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer active:bg-slate-800">
+                        <input type="checkbox" class="w-5 h-5 accent-emerald-500 rounded">
+                        <span class="text-sm font-semibold text-slate-100">4. Débuter le massage cardiaque (RCP)</span>
+                    </label>
+                </div>
+
+                <!-- Module Métronome RCP 110 BPM -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Aide au Massage (RCP)</span>
+                        <span class="text-xs font-mono font-bold text-slate-400">110 BPM</span>
+                    </div>
+
+                    <div class="flex items-center justify-center my-3">
+                        <div id="metronome-heart" class="w-16 h-16 rounded-full bg-rose-600/20 border-2 border-rose-500 flex items-center justify-center text-rose-500 shadow-lg shadow-rose-600/20">
+                            <svg class="w-9 h-9" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-metronome" onclick="toggleMetronome()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold text-sm text-white transition">
+                        ▶ Démarrer le métronome (110/min)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bouton Fin d'exercice -->
+            <div class="pt-4">
+                <button type="button" onclick="resetSimulator()" class="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-sm text-slate-200 transition">
+                    Terminer l'exercice (Retour formateur)
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- ÉCRAN 6 : À PROPOS / CRÉDITS & DROITS D'AUTEUR                        -->
+        <!-- ===================================================================== -->
+        <div id="screen-about" class="hidden flex-1 flex flex-col justify-between p-6 bg-slate-900 overflow-y-auto">
+            <div class="space-y-4">
+                <!-- En-tête -->
+                <div class="flex items-center space-x-3 border-b border-slate-800 pb-4">
+                    <div class="p-2 bg-slate-800 rounded-xl border border-slate-700 text-red-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white">À propos</h2>
+                        <p class="text-xs text-slate-400">Crédits & Mentions pédagogiques</p>
+                    </div>
+                </div>
+
+                <!-- Informations affichées  -->
+                <div class="space-y-3">
+                    <!-- Carte Créateur -->
+                    <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-red-400">Conception & Formateur</h3>
+                        <div>
+                            <p class="text-[11px] text-slate-400">Auteur / Formateur</p>
+                            <p class="text-sm font-bold text-white"> Sylvian GONTHIER (Formateur PSC)</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-slate-400">Établissement / Structure</p>
+                            <p class="text-sm font-semibold text-slate-200">Collège René Barthhélemy NANGIS(77)</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-slate-400">Contact</p>
+                            <p class="text-sm font-semibold text-slate-200">sylvian.gonthier@ac-ceteil.fr</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-slate-400">Contexte pédagogique</p>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Outil de simulation hors-ligne conçu pour sensibiliser les élèves au rôle de citoyen sauveteur et à la chaîne de survie lors d'un arrêt cardiaque.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Carte Droits d'auteur & Licence -->
+                    <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 space-y-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Droits d'auteur & Licence</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            © 2026 — Ressource pédagogique librement utilisable et adaptable en cadre éducatif (Licence Creative Commons CC BY-NC-SA 4.0).
+                        </p>
+                    </div>
+
+                    <!-- Clause de non-affiliation -->
+                    <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5">
+                        <p class="text-[11px] text-amber-200/90 leading-relaxed">
+                            <strong>Avertissement :</strong> Cette application est un simulateur d'entraînement indépendant. Elle n'est pas affiliée officiellement aux applications <em>SAUV Life</em> ou <em>Staying Alive</em> et ne déclenche aucun appel réel aux services de secours (15 / 112).
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton Retour -->
+            <div class="pt-4">
+                <button type="button" onclick="showScreen('screen-config')" class="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-sm text-white transition flex items-center justify-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    <span>Retour au simulateur</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Boîte de notification personnalisée (remplace alert) -->
+        <div id="toast-box" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-600 z-50 whitespace-nowrap">
+            Message
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ÉTAT GLOBAL DE LA SIMULATION
+        // =========================================================================
+        const state = {
+            appName: 'SAUV Life',
+            delaySeconds: 10,
+            countdownTimer: null,
+            alarmInterval: null,
+            vibrateInterval: null,
+            missionTimerInterval: null,
+            missionSeconds: 0,
+            metronomeInterval: null,
+            metronomeRunning: false,
+            audioCtx: null
+        };
+
+        // =========================================================================
+        // GESTION DE L'HORLOGE TEMPS RÉEL
+        // =========================================================================
+        function updateClocks() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const timeStr = `${hours}:${minutes}`;
+
+            document.getElementById('status-time').textContent = timeStr;
+            document.getElementById('lock-clock').textContent = timeStr;
+
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('lock-date').textContent = now.toLocaleDateString('fr-FR', options);
+        }
+        setInterval(updateClocks, 1000);
+        updateClocks();
+
+        // =========================================================================
+        // SYNTHÈSE AUDIO (WEB AUDIO API - 100% HORS-LIGNE)
+        // =========================================================================
+        function initAudio() {
+            if (!state.audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                state.audioCtx = new AudioContext();
+            }
+            if (state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+        }
+
+        // Joue une impulsion bitonale d'urgence
+        function playEmergencyTone() {
+            if (!state.audioCtx) return;
+            const now = state.audioCtx.currentTime;
+
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            // Alternance bitonale stridente (880 Hz -> 1180 Hz)
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.setValueAtTime(1180, now + 0.22);
+            osc.frequency.setValueAtTime(880, now + 0.44);
+
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.66);
+        }
+
+        // Joue un "bip" sec pour le métronome RCP
+        function playMetronomeClick() {
+            if (!state.audioCtx) initAudio();
+            const now = state.audioCtx.currentTime;
+
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1000, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 0.06);
+
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.08);
+        }
+
+        // =========================================================================
+        // NAVIGATION ENTRE LES ÉCRANS
+        // =========================================================================
+        function showScreen(screenId) {
+            const screens = ['screen-config', 'screen-standby', 'screen-alert', 'screen-mission', 'screen-onscene', 'screen-about'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // Masquer la barre de statut sur l'écran noir de veille pour plus de réalisme
+            const statusBar = document.getElementById('status-bar');
+            if (screenId === 'screen-standby') {
+                statusBar.classList.add('opacity-20');
+            } else {
+                statusBar.classList.remove('opacity-20');
+            }
+        }
+
+        function showToast(msg) {
+// ... existing code ... -->
+            // Décocher les cases de la check-list
+            document.querySelectorAll('#screen-onscene input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+            showScreen('screen-config');
+        }
+
+        // =========================================================================
+        // NAVIGATION VERS L'ÉCRAN "À PROPOS"
+        // =========================================================================
+        function openAboutScreen() {
+            showScreen('screen-about');
+        }
+    </script>
+</body>
+</html>
